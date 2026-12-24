@@ -356,21 +356,27 @@ function generateLevel(n) {
     });
   }
 
-  // --- кирпичные платформы (некоторые движутся) ---
+  // --- кирпичные платформы (некоторые движутся, не над ямами) ---
+  const overPit = (x0, x1) => pits.some(p => x1 > p.cx - p.pw / 2 - 24 && x0 < p.cx + p.pw / 2 + 24);
   const nBricks = 3 + Math.floor(n / 2);
   for (let i = 0; i < nBricks; i++) {
-    const bx = 520 + i * (archX - 880) / Math.max(1, nBricks - 1);
+    let bx = 520 + i * (archX - 880) / Math.max(1, nBricks - 1);
     const by = GROUND_Y - (i % 2 === 0 ? 120 : 165);
+    const swing = (i % 3 === 1) ? 80 : 0; // учитываем размах движущихся
+    for (let t = 0; t < 24 && overPit(bx - swing, bx + 90 + swing); t++) bx += 64;
+    if (overPit(bx - swing, bx + 90 + swing)) continue;
     const brick = { x: bx, y: by, w: 90, h:24, type: 'brick' };
     if (i % 3 === 1) brick.move = { axis: 'h', baseX: bx, range: 80, speed: 0.018, t: i };
     solids.push(brick);
   }
 
-  // --- блоки «?» (некоторые дают несколько монет) ---
+  // --- блоки «?» (некоторые дают несколько монет, не над ямами) ---
   const nQ = 3;
   for (let i = 0; i < nQ; i++) {
-    const qx = 500 + i * (archX - 800) / (nQ - 1);
+    let qx = 500 + i * (archX - 800) / (nQ - 1);
     const qy = GROUND_Y - 84;
+    for (let t = 0; t < 24 && overPit(qx, qx + 36); t++) qx += 56;
+    if (overPit(qx, qx + 36)) continue;
     const b = { x: qx, y: qy, w: 36, h: 36, type: 'q', used: false, coins: (i % 4 === 0 ? 3 : 1), bump: true, bumpAnim: 0 };
     solids.push(b);
     bumpers.push(b);
