@@ -302,14 +302,14 @@ function generateLevel(n) {
   const coins = [];
   const enemies = [];
 
-  // --- земля с ямами (ширина и места разные) ---
+  // --- земля с ямами (широкие, ширина разная на каждом уровне) ---
   const nPits = Math.min(1 + Math.floor((n - 1) / 2), 5);
-  const pitStart = 420;
-  const pitEnd = archX - 280;
+  const pitStart = 440;
+  const pitEnd = archX - 320;
   const pits = [];
   for (let i = 0; i < nPits; i++) {
     const cx = pitStart + (i + 0.5) * (pitEnd - pitStart) / nPits;
-    const pw = 74;
+    const pw = 108 + ((n + i) % 3) * 24 + Math.random() * 18; // 108–180
     pits.push({ cx, pw });
   }
   const groundSegs = [];
@@ -320,6 +320,17 @@ function generateLevel(n) {
     if (i < nPits) x = pits[i].cx + pits[i].pw / 2;
   }
   groundSegs.forEach(g => solids.push({ ...g, type: 'ground' }));
+
+  // --- движущиеся платформы над ямами (на них переезжаешь через пропасть) ---
+  pits.forEach((p, i) => {
+    const w = 92, h = 16;
+    const y = GROUND_Y - (104 + (i % 2) * 26);
+    const range = Math.max(18, p.pw / 2 - w / 2 + 6); // доезжает почти до краёв ямы
+    solids.push({
+      x: p.cx - w / 2, y, w, h, type: 'platform',
+      move: { baseX: p.cx - w / 2, range, speed: 0.020 + (i % 3) * 0.006, t: i * 1.7 }
+    });
+  });
 
   // --- разное начало уровня ---
   const startPattern = (n - 1) % 4;
@@ -1483,6 +1494,13 @@ function buildWorld() {
     m.position.set(s.x + s.w / 2, Y(s.y + s.h / 2), 0); worldGroup.add(m);
     s.mesh = m;
   }
+  for (const s of solids) if (s.type === 'platform') {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(s.w, s.h, 24), mat('#c98a4b'));
+    m.position.set(s.x + s.w / 2, Y(s.y + s.h / 2), 0); worldGroup.add(m);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(s.w - 8, 6, 26), mat('#e8b06a'));
+    top.position.set(s.x + s.w / 2, Y(s.y + s.h / 2), 0); worldGroup.add(top);
+    s.mesh = m; s.topMesh = top;
+  }
   for (const b of bumpers) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, 22), mat('#ffd23f'));
     m.position.set(b.x + b.w / 2, Y(b.y + b.h / 2), 0); worldGroup.add(m);
@@ -1612,6 +1630,7 @@ function render3D() {
   // кирпичи и движущиеся блоки
   for (const s of solids) if (s.mesh) {
     s.mesh.position.set(s.x + s.w / 2, Y(s.y + s.h / 2), 0);
+    if (s.topMesh) s.topMesh.position.copy(s.mesh.position);
   }
   // блоки «?»
   for (const b of bumpers) if (b.mesh) {
