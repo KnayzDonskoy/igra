@@ -286,10 +286,10 @@ const sfx = {
 
 // ---------- Темы оформления уровней ----------
 const themes = [
-  { skyTop: '#5c94fc', skyBot: '#a6d7ff', hill: '#8fd45f', night: false }, // день
-  { skyTop: '#ff8e5c', skyBot: '#ffd9a0', hill: '#c98a4f', night: false }, // закат
-  { skyTop: '#141d3f', skyBot: '#3b4a7a', hill: '#2f5d3a', night: true  }, // ночь
-  { skyTop: '#39c4b5', skyBot: '#b8f0e4', hill: '#7ed957', night: false }  // утро
+  { skyTop: '#5c94fc', skyBot: '#a6d7ff', hill: '#8fd45f', farHill: '#bfe99b', night: false }, // день
+  { skyTop: '#ff8e5c', skyBot: '#ffd9a0', hill: '#c98a4f', farHill: '#e6bd8d', night: false }, // закат
+  { skyTop: '#141d3f', skyBot: '#3b4a7a', hill: '#2f5d3a', farHill: '#3c6e48', night: true  }, // ночь
+  { skyTop: '#39c4b5', skyBot: '#b8f0e4', hill: '#7ed957', farHill: '#b1ee97', night: false }  // утро
 ];
 
 // ---------- Генерация уровня ----------
@@ -1284,6 +1284,7 @@ function loop() {
 // ==================== 3D (Three.js) ====================
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(1200, 800, false);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); // чёткая картинка на любых экранах
 document.getElementById('stage').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -1304,13 +1305,19 @@ cam.lookAt(0, 0, 0);
 camRig.add(cam);
 camRig.rotation.x = -TILT;
 
-scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const hemi = new THREE.HemisphereLight(0xffffff, 0x7aa06a, 0.55); // мягкий цвет неба и земли
+scene.add(hemi);
+const keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
 keyLight.position.set(-250, 700, 500);
 scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0xffe9c9, 0.35); // тёплая подсветка сзади
+fillLight.position.set(300, 200, -300);
+scene.add(fillLight);
 
 const worldGroup = new THREE.Group(); scene.add(worldGroup);
 const skyGroup = new THREE.Group(); scene.add(skyGroup);
+const farHillsGroup = new THREE.Group(); scene.add(farHillsGroup);
 const hillsGroup = new THREE.Group(); scene.add(hillsGroup);
 const cloudsGroup = new THREE.Group(); scene.add(cloudsGroup);
 
@@ -1331,6 +1338,16 @@ function makeSkyTexture() {
   const gr = g.createLinearGradient(0, 0, 0, 256);
   gr.addColorStop(0, theme.skyTop); gr.addColorStop(1, theme.skyBot);
   g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function makeGlowTexture() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.4, 'rgba(255,255,255,0.55)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function makeFlower(color) {
@@ -1466,6 +1483,7 @@ let girl, shadow, starsMesh, sunMesh, moonMesh, particleSprites = [], archFlower
 function buildWorld() {
   clearGroup(worldGroup);
   clearGroup(skyGroup);
+  clearGroup(farHillsGroup);
   clearGroup(hillsGroup);
   clearGroup(cloudsGroup);
   archFlowers = [];
@@ -1474,11 +1492,19 @@ function buildWorld() {
 
   sunMesh = new THREE.Mesh(new THREE.SphereGeometry(44, 24, 16), mat('#ffe066'));
   sunMesh.position.set(350, 22, -400); skyGroup.add(sunMesh);
+  const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowTexture(), color: '#ffedb0', transparent: true, opacity: 0.9, depthWrite: false }));
+  sunGlow.scale.set(190, 190, 1); sunGlow.position.set(350, 22, -410); skyGroup.add(sunGlow);
   moonMesh = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16), mat('#ffe9a8'));
   moonMesh.position.set(330, 26, -400); skyGroup.add(moonMesh);
   starsMesh = makeStars(); starsMesh.position.z = -400; skyGroup.add(starsMesh);
-  sunMesh.visible = !theme.night; moonMesh.visible = theme.night; starsMesh.visible = theme.night;
+  sunMesh.visible = !theme.night; sunGlow.visible = !theme.night; moonMesh.visible = theme.night; starsMesh.visible = theme.night;
 
+  // дальний ряд холмов (светлее, глубже — эффект глубины)
+  for (let i = 0; i < 16; i++) {
+    const r = 150 + (i % 3) * 50;
+    const h = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(theme.farHill));
+    h.position.set(-700 + i * 210, Y(GROUND_Y) + 6, -600); farHillsGroup.add(h);
+  }
   for (let i = 0; i < 14; i++) {
     const r = 110 + (i % 3) * 45;
     const h = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(theme.hill));
@@ -1494,6 +1520,27 @@ function buildWorld() {
     dirt.position.set(s.x + s.w / 2, Y(s.y) - 200, 0); worldGroup.add(dirt);
     const grass = new THREE.Mesh(new THREE.BoxGeometry(s.w, 14, 42), mat('#7ac74f'));
     grass.position.set(s.x + s.w / 2, Y(s.y + 7), 0); worldGroup.add(grass);
+  }
+
+  // декоративные цветочки, травинки и камешки на траве
+  const decorColors = ['#ff7bac', '#ffd23f', '#ff8c5a', '#b48cff', '#ffffff'];
+  for (const s of solids) if (s.type === 'ground' && s.w > 180) {
+    const n = Math.floor(s.w / 230);
+    for (let k = 0; k < n; k++) {
+      const dx = s.x + 50 + Math.random() * Math.max(20, s.w - 100);
+      const r = Math.random();
+      if (r < 0.45) {
+        const fl = makeFlower(decorColors[Math.floor(Math.random() * decorColors.length)]);
+        fl.scale.set(1.3, 1.3, 1.3);
+        fl.position.set(dx, Y(GROUND_Y + 1), 24); worldGroup.add(fl);
+      } else if (r < 0.8) {
+        const tuft = new THREE.Mesh(new THREE.ConeGeometry(4, 12, 6), mat('#5cb85c'));
+        tuft.position.set(dx, Y(GROUND_Y + 3), 24); worldGroup.add(tuft);
+      } else {
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(5, 0), mat('#b9b0a5'));
+        rock.position.set(dx, Y(GROUND_Y + 2), 24); worldGroup.add(rock);
+      }
+    }
   }
   for (const s of solids) if (s.type === 'brick') {
     const m = new THREE.Mesh(new THREE.BoxGeometry(s.w, s.h, 22), mat('#d79a5b'));
@@ -1598,6 +1645,7 @@ function render3D() {
 
   // параллакс фона
   skyGroup.position.x = camX * 0.9;
+  farHillsGroup.position.x = camX * 0.35;
   hillsGroup.position.x = camX * 0.7;
   cloudsGroup.position.x = camX * 0.5;
 
