@@ -1364,12 +1364,22 @@ function makeShadowTexture() {
 function makeGirl() {
   const g = new THREE.Group();
   const skin = '#ffdcc0', hair = '#8a5a2b', dress = '#ff6fa5', dress2 = '#ff8fa3', shoe = '#e0527a';
-  const leg = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 7, 10), mat(skin));
-  const leg2 = leg.clone(); leg.position.set(-3.5, -8, 0); leg2.position.set(3.5, -8, 0);
-  g.add(leg); g.add(leg2);
-  const sh = new THREE.Mesh(new THREE.SphereGeometry(2.6, 10, 10), mat(shoe));
-  const sh2 = sh.clone(); sh.position.set(-4.5, -12, 1.5); sh2.position.set(2.5, -12, 1.5);
-  g.add(sh); g.add(sh2);
+  // ножки с точкой вращения в бедре (для анимации ходьбы)
+  const makeLeg = () => {
+    const pivot = new THREE.Group();
+    const lg = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 7, 10), mat(skin));
+    lg.position.set(0, -3.5, 0);
+    pivot.add(lg);
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(2.6, 10, 10), mat(shoe));
+    sh.position.set(0, -8, 1.5);
+    pivot.add(sh);
+    return pivot;
+  };
+  const legL = makeLeg(); legL.position.set(-3.5, -4.5, 0);
+  const legR = makeLeg(); legR.position.set(3.5, -4.5, 0);
+  g.add(legL); g.add(legR);
+  g.userData.legL = legL;
+  g.userData.legR = legR;
   const skirt = new THREE.Mesh(new THREE.ConeGeometry(10, 11, 20), mat(dress));
   g.add(skirt);
   const bodice = new THREE.Mesh(new THREE.SphereGeometry(5, 14, 12), mat(dress2));
@@ -1576,6 +1586,23 @@ function render3D() {
     girl.scale.set(gs, GIRL_SCALE, GIRL_SCALE);
     girl.rotation.z = player.vx * 0.04;
     girl.visible = true;
+
+    // анимация ножек при ходьбе
+    const speed = Math.abs(player.vx);
+    const legL = girl.userData.legL, legR = girl.userData.legR;
+    let bob = 0;
+    if (player.onGround && speed > 0.3) {
+      const stepFreq = 6 + speed * 3;
+      const phase = performance.now() / 1000 * stepFreq;
+      const swing = Math.sin(phase) * (0.4 + speed * 0.08);
+      legL.rotation.x = swing;
+      legR.rotation.x = -swing;
+      bob = Math.abs(Math.sin(phase)) * 1.4;
+    } else {
+      legL.rotation.x *= 0.85;
+      legR.rotation.x *= 0.85;
+    }
+    girl.position.y = Y(feetY) + GIRL_FEET + bob;
     shadow.position.set(px, Y(GROUND_Y) + 4, 0);
     const hgt = Math.max(0, GROUND_Y - feetY);
     const sc = Math.max(32, 52 - hgt * 0.06);
