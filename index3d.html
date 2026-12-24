@@ -1268,7 +1268,9 @@ renderer.setSize(1200, 800, false);
 document.getElementById('stage').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const cam = new THREE.OrthographicCamera(-450, 450, 300, -300, 0.1, 3000);
+const ZOOM = 1.6;
+const VIEW_W = W / ZOOM, VIEW_H = H / ZOOM;
+const cam = new THREE.OrthographicCamera(-VIEW_W / 2, VIEW_W / 2, VIEW_H / 2, -VIEW_H / 2, 0.1, 3000);
 const TILT = 0.14, DIST = 900;
 // перевод 2D-координаты (ось Y вниз) в 3D (ось Y вверх)
 const Y = g => 300 - g;
@@ -1344,7 +1346,7 @@ function makeCloud() {
 }
 function makeStars() {
   const n = 40, pos = [];
-  for (let i = 0; i < n; i++) pos.push(rand(-450, 450), Y(rand(0, 420)), 0);
+  for (let i = 0; i < n; i++) pos.push(rand(-450, 450), rand(0, 55), 0);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   return new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 3, sizeAttenuation: false, transparent: true, opacity: 0.9 }));
@@ -1442,9 +1444,9 @@ function buildWorld() {
   scene.background = makeSkyTexture();
 
   sunMesh = new THREE.Mesh(new THREE.SphereGeometry(44, 24, 16), mat('#ffe066'));
-  sunMesh.position.set(350, Y(84), -400); skyGroup.add(sunMesh);
+  sunMesh.position.set(350, 22, -400); skyGroup.add(sunMesh);
   moonMesh = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16), mat('#ffe9a8'));
-  moonMesh.position.set(330, Y(90), -400); skyGroup.add(moonMesh);
+  moonMesh.position.set(330, 26, -400); skyGroup.add(moonMesh);
   starsMesh = makeStars(); starsMesh.position.z = -400; skyGroup.add(starsMesh);
   sunMesh.visible = !theme.night; moonMesh.visible = theme.night; starsMesh.visible = theme.night;
 
@@ -1455,7 +1457,7 @@ function buildWorld() {
   }
   for (let i = 0; i < 12; i++) {
     const c = makeCloud();
-    c.position.set(-500 + i * 270 + (i % 3) * 70, Y(90 + (i % 4) * 55), -350); cloudsGroup.add(c);
+    c.position.set(-500 + i * 270 + (i % 3) * 70, 10 + (i % 4) * 12, -350); cloudsGroup.add(c);
   }
 
   for (const s of solids) if (s.type === 'ground') {
@@ -1552,14 +1554,16 @@ const msgEl = document.getElementById('msg');
 function render3D() {
   update();
 
-  // камера следует за игроком (по горизонтали)
-  const cx = camera + 450;
-  camRig.position.set(cx, 0, 0);
+  // камера следует за девочкой (зум), низ экрана = низ земли
+  const camL = Math.max(0, Math.min(worldW - VIEW_W, player.x + player.w / 2 - VIEW_W * 0.4));
+  const camX = camL + VIEW_W / 2;
+  const camY = (VIEW_H - H) / 2;
+  camRig.position.set(camX, camY, 0);
 
   // параллакс фона
-  skyGroup.position.x = camera * 0.9;
-  hillsGroup.position.x = camera * 0.7;
-  cloudsGroup.position.x = camera * 0.5;
+  skyGroup.position.x = camX * 0.9;
+  hillsGroup.position.x = camX * 0.7;
+  cloudsGroup.position.x = camX * 0.5;
 
   // девочка и её тень
   if (player) {
