@@ -1415,7 +1415,7 @@ function makeShadowTexture() {
 }
 function makeGirl() {
   const g = new THREE.Group();
-  const skin = '#ffdcc0', hair = '#8a5a2b', dress = '#ff6fa5', dress2 = '#ff8fa3', shoe = '#e0527a';
+  const skin = '#ffdcc0', hair = '#8a5a2b', dress = '#ff6fa5', dress2 = '#ff8fa3', dress3 = '#ff9db4', shoe = '#e0527a';
   // ножки с точкой вращения в бедре (для анимации ходьбы)
   const makeLeg = () => {
     const pivot = new THREE.Group();
@@ -1432,30 +1432,86 @@ function makeGirl() {
   g.add(legL); g.add(legR);
   g.userData.legL = legL;
   g.userData.legR = legR;
+
+  // юбочка с оборкой
   const skirt = new THREE.Mesh(new THREE.ConeGeometry(10, 11, 20), mat(dress));
   g.add(skirt);
+  const hem = new THREE.Mesh(new THREE.TorusGeometry(9.2, 1.3, 8, 20), mat(dress3));
+  hem.position.set(0, -4.6, 0); hem.rotation.x = Math.PI / 2; g.add(hem);
   const bodice = new THREE.Mesh(new THREE.SphereGeometry(5, 14, 12), mat(dress2));
   bodice.position.set(0, 7, 0); g.add(bodice);
-  const arm = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 6, 10), mat(skin));
-  const arm2 = arm.clone(); arm.position.set(-7, 4, 0); arm2.position.set(7, 4, 0);
-  g.add(arm); g.add(arm2);
+
+  // ручки с точкой вращения в плече (машут при беге)
+  const makeArm = () => {
+    const pivot = new THREE.Group();
+    const a = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 6, 10), mat(skin));
+    a.position.set(0, -3, 0);
+    pivot.add(a);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(1.8, 8, 8), mat(skin));
+    hand.position.set(0, -6.5, 0.3);
+    pivot.add(hand);
+    return pivot;
+  };
+  const armL = makeArm(); armL.position.set(-7, 5.5, 0);
+  const armR = makeArm(); armR.position.set(7, 5.5, 0);
+  g.add(armL); g.add(armR);
+  g.userData.armL = armL;
+  g.userData.armR = armR;
+
+  // голова и личико
   const head = new THREE.Mesh(new THREE.SphereGeometry(8, 18, 14), mat(skin));
   head.position.set(0, 13, 0); g.add(head);
   const hairTop = new THREE.Mesh(new THREE.SphereGeometry(8.3, 16, 12), mat(hair));
   hairTop.position.set(0, 14, -1); hairTop.scale.set(1, 1.05, 1); g.add(hairTop);
+  const fringe = new THREE.Mesh(new THREE.SphereGeometry(4.5, 10, 8), mat(hair));
+  fringe.position.set(0, 17, 4); fringe.scale.set(1.5, 0.7, 1); g.add(fringe);
   const bun1 = new THREE.Mesh(new THREE.SphereGeometry(3, 10, 10), mat(hair));
   const bun2 = bun1.clone(); bun1.position.set(-6.5, 16, 1); bun2.position.set(6.5, 16, 1);
   g.add(bun1); g.add(bun2);
-  const bow = new THREE.Mesh(new THREE.SphereGeometry(2.6, 8, 8), mat('#ff4f8b'));
-  bow.position.set(5, 19, 2); bow.scale.set(1, 0.6, 1); g.add(bow);
-  const eye = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 8), mat('#333333'));
-  const eye2 = eye.clone(); eye.position.set(-2.6, 14, 6.5); eye2.position.set(2.6, 14, 6.5);
-  g.add(eye); g.add(eye2);
+  [[-7.5, 1], [7.5, 1]].forEach(([bx, bz]) => {
+    const bow = new THREE.Mesh(new THREE.SphereGeometry(2.6, 8, 8), mat('#ff4f8b'));
+    bow.position.set(bx, 15.5, bz); bow.scale.set(1, 0.6, 1); g.add(bow);
+  });
+  // глазки (белок + зрачок + блик)
+  [[-2.6], [2.6]].forEach(([ex]) => {
+    const w = new THREE.Mesh(new THREE.SphereGeometry(2.3, 10, 10), mat('#ffffff'));
+    w.position.set(ex, 14, 6.4); g.add(w);
+    const p = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 8), mat('#3b2b22'));
+    p.position.set(ex, 14, 7.5); g.add(p);
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.5, 6, 6), mat('#ffffff'));
+    hl.position.set(ex + 0.5, 14.7, 8.1); g.add(hl);
+  });
   const blush = new THREE.Mesh(new THREE.SphereGeometry(1.6, 8, 8), mat('#ffb3c7'));
   const blush2 = blush.clone(); blush.position.set(-5, 11, 5.5); blush2.position.set(5, 11, 5.5);
   g.add(blush); g.add(blush2);
-  const mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 6), mat('#c26a4a'));
-  mouth.position.set(0, 11, 7); g.add(mouth);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.8, 6, 6), mat('#f5c9a8'));
+  nose.position.set(0, 12.6, 7.4); g.add(nose);
+  // улыбка
+  const smile = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.5, 6, 12, Math.PI), mat('#c26a4a'));
+  smile.position.set(0, 10.6, 7); smile.rotation.z = Math.PI; g.add(smile);
+  return g;
+}
+function makeBrickMesh(w, h) {
+  const g = new THREE.Group();
+  const brickCol = '#c86a2a', mortar = '#8a4a1e', topCol = '#e59a4a';
+  const base = new THREE.Mesh(new THREE.BoxGeometry(w, h, 22), mat(mortar));
+  g.add(base);
+  const bh = (h - 7) / 2;
+  const bw = Math.min(17, w / 3.2);
+  for (let r = 0; r < 2; r++) {
+    const yy = -h / 2 + 3.5 + bh / 2 + r * (bh + 3.5);
+    const off = (r % 2) * (bw / 2 + 1.5);
+    let x = -w / 2 + 3 + off;
+    while (x + bw / 2 <= w / 2 - 3) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 23), mat(brickCol));
+      b.position.set(x, yy, 0);
+      g.add(b);
+      x += bw + 3;
+    }
+  }
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w - 3, 3, 24), mat(topCol));
+  top.position.set(0, h / 2 - 1.5, 0);
+  g.add(top);
   return g;
 }
 function makeSnail() {
@@ -1608,7 +1664,7 @@ function buildWorld() {
     }
   }
   for (const s of solids) if (s.type === 'brick') {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(s.w, s.h, 22), mat('#d79a5b'));
+    const m = makeBrickMesh(s.w, s.h);
     m.position.set(s.x + s.w / 2, Y(s.y + s.h / 2), 0); worldGroup.add(m);
     s.mesh = m;
   }
@@ -1731,6 +1787,7 @@ function render3D() {
     // анимация ножек при ходьбе
     const speed = Math.abs(player.vx);
     const legL = girl.userData.legL, legR = girl.userData.legR;
+    const armL = girl.userData.armL, armR = girl.userData.armR;
     let bob = 0;
     if (player.onGround && speed > 0.3) {
       const stepFreq = 6 + speed * 3;
@@ -1738,10 +1795,14 @@ function render3D() {
       const swing = Math.sin(phase) * (0.4 + speed * 0.08);
       legL.rotation.x = swing;
       legR.rotation.x = -swing;
+      armL.rotation.x = -swing * 0.8;
+      armR.rotation.x = swing * 0.8;
       bob = Math.abs(Math.sin(phase)) * 1.4;
     } else {
       legL.rotation.x *= 0.85;
       legR.rotation.x *= 0.85;
+      armL.rotation.x *= 0.85;
+      armR.rotation.x *= 0.85;
     }
     girl.position.y = Y(feetY) + GIRL_FEET + bob;
     shadow.position.set(px, Y(GROUND_Y) + 4, 0);
