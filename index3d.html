@@ -1492,12 +1492,14 @@ function buildWorld() {
     const g = new THREE.Group();
     const cyl = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 3, 24), mat('#ffd23f'));
     cyl.rotation.x = Math.PI / 2; g.add(cyl);
+    g.scale.set(1.3, 1.3, 1.3);
     g.position.set(c.x, Y(c.y), FRONT_Z); worldGroup.add(g);
     c.mesh = g;
   }
   for (const e of enemies) {
     const m = e.type === 'snail' ? makeSnail() : makeSpike();
-    m.position.set(e.x + e.w / 2, Y(GROUND_Y) + 14, FRONT_Z); worldGroup.add(m);
+    m.scale.set(1.5, 1.5, 1.5);
+    m.position.set(e.x + e.w / 2, Y(GROUND_Y) + 21, FRONT_Z); worldGroup.add(m);
     e.mesh = m;
   }
   buildArch();
@@ -1518,10 +1520,11 @@ function buildArch() {
   }
 }
 
+const GIRL_SCALE = 1.6;
 girl = makeGirl();
-girl.scale.set(1.2, 1.2, 1.2);
+girl.scale.set(GIRL_SCALE, GIRL_SCALE, GIRL_SCALE);
 scene.add(girl);
-const GIRL_FEET = 12 * 1.2;
+const GIRL_FEET = 12 * GIRL_SCALE;
 
 shadow = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeShadowTexture(), color: 0x000000, transparent: true, opacity: 0.28 }));
 shadow.scale.set(50, 50, 1); shadow.position.set(0, Y(GROUND_Y), 1);
@@ -1563,8 +1566,8 @@ function render3D() {
     const px = player.x + player.w / 2;
     const feetY = player.y + player.h;
     girl.position.set(px, Y(feetY) + GIRL_FEET, FRONT_Z);
-    const gs = player.dir > 0 ? 1.2 : -1.2;
-    girl.scale.set(gs, 1.2, 1.2);
+    const gs = player.dir > 0 ? GIRL_SCALE : -GIRL_SCALE;
+    girl.scale.set(gs, GIRL_SCALE, GIRL_SCALE);
     girl.rotation.z = player.vx * 0.04;
     girl.visible = true;
     shadow.position.set(px, Y(GROUND_Y) + 4, 0);
@@ -1605,7 +1608,7 @@ function render3D() {
     e.mesh.visible = true;
     e.mesh.position.x = e.x + e.w / 2;
     if (e.type === 'snail') {
-      e.mesh.scale.x = e.vx > 0 ? 1 : -1;
+      e.mesh.scale.x = e.vx > 0 ? 1.5 : -1.5;
     } else if (e.mesh.userData.spin) {
       e.mesh.userData.spin.rotation.z += 0.12;
     }
