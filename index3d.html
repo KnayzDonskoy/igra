@@ -1275,6 +1275,14 @@ const Y = g => 300 - g;
 // передний план: игрок и объекты рисуем перед блоками мира
 const FRONT_Z = 34;
 
+// риг камеры: наклон вокруг точки цели, чтобы кадр оставался по центру
+const camRig = new THREE.Group();
+scene.add(camRig);
+cam.position.set(0, 0, DIST);
+cam.lookAt(0, 0, 0);
+camRig.add(cam);
+camRig.rotation.x = -TILT;
+
 scene.add(new THREE.AmbientLight(0xffffff, 0.7));
 const keyLight = new THREE.DirectionalLight(0xffffff, 1.0);
 keyLight.position.set(-250, 700, 500);
@@ -1451,8 +1459,8 @@ function buildWorld() {
   }
 
   for (const s of solids) if (s.type === 'ground') {
-    const dirt = new THREE.Mesh(new THREE.BoxGeometry(s.w, s.h, 40), mat('#d79a5b'));
-    dirt.position.set(s.x + s.w / 2, Y(s.y + s.h / 2), 0); worldGroup.add(dirt);
+    const dirt = new THREE.Mesh(new THREE.BoxGeometry(s.w, 400, 40), mat('#d79a5b'));
+    dirt.position.set(s.x + s.w / 2, Y(s.y) - 200, 0); worldGroup.add(dirt);
     const grass = new THREE.Mesh(new THREE.BoxGeometry(s.w, 14, 42), mat('#7ac74f'));
     grass.position.set(s.x + s.w / 2, Y(s.y + 7), 0); worldGroup.add(grass);
   }
@@ -1543,9 +1551,7 @@ function render3D() {
 
   // камера следует за игроком (по горизонтали)
   const cx = camera + 450;
-  cam.position.set(cx, 0, DIST);
-  cam.lookAt(cx, 0, 0);
-  cam.rotateX(-TILT);
+  camRig.position.set(cx, 0, 0);
 
   // параллакс фона
   skyGroup.position.x = camera * 0.9;
