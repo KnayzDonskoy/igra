@@ -417,16 +417,18 @@ function generateLevel(n) {
     pipes.push(p);
   }
 
-  // --- монетки: 10 штук, поодиночке и равномерно (не над ямами и трубами) ---
+  // --- монетки: 10 штук, поодиночке и равномерно (не над ямами, трубами и блоками) ---
   const nGold = 10;
-  const goldHeights = [GROUND_Y - 45, GROUND_Y - 95, GROUND_Y - 140];
+  const goldHeights = [GROUND_Y - 40, GROUND_Y - 75, GROUND_Y - 110];
   for (let i = 0; i < nGold; i++) {
     let cx = 300 + i * (archX - 460) / (nGold - 1) + (Math.random() - 0.5) * 70;
     const cy = goldHeights[i % goldHeights.length];
-    for (let tries = 0; tries < 20; tries++) {
+    for (let tries = 0; tries < 24; tries++) {
       const overPit = pits.some(p => Math.abs(cx - p.cx) < p.pw / 2 + 28);
       const inPipe = pipes.some(p => cx > p.x - 14 && cx < p.x + p.w + 14 && cy < p.y + p.h + 12);
-      if (!overPit && !inPipe) break;
+      const inBlock = solids.some(s => s.type !== 'ground' &&
+        cx > s.x - 16 && cx < s.x + s.w + 16 && cy > s.y - 34 && cy < s.y + s.h + 16);
+      if (!overPit && !inPipe && !inBlock) break;
       cx += 46 + Math.random() * 40;
       if (cx > archX - 90) cx = archX - 90;
     }
