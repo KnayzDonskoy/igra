@@ -478,6 +478,7 @@ let hearts = 3;
 let solids = [], bumpers = [], pipes = [], coins = [], enemies = [], archX = 0, worldW = 0;
 let player, camera, invincible, particles;
 let quiz = null, answering = false;
+let reviveFell = false;
 let splashTimer = null;
 let theme = null;
 let msg = null, msgTimer = 0;
@@ -753,7 +754,7 @@ function hurt(fell) {
   hearts--;
   sfx.hurt();
   invincible = 90;
-  if (hearts <= 0) { state = 'lose'; show('lose'); return; }
+  if (hearts <= 0) { startRevive(fell); return; }
   player.vy = -8;
   if (fell) {
     player.x = Math.max(60, camera + 60);
@@ -778,13 +779,20 @@ function spawnParticles(x, y, n, color) {
 // ---------- Математика ----------
 function startQuiz() {
   state = 'quiz';
-  buildQuiz();
+  buildQuiz(5, false);
   show('quiz');
   renderQuiz();
 }
-function buildQuiz() {
+function startRevive(fell) {
+  reviveFell = fell;
+  state = 'revive';
+  buildQuiz(1, true);
+  show('quiz');
+  renderQuiz();
+}
+function buildQuiz(n, revive) {
   const qs = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < n; i++) {
     const type = Math.floor(Math.random() * 3); // 0 сложение, 1 вычитание, 2 больше/меньше
     let prompt, ans, opts;
     if (type === 0) {
@@ -810,7 +818,7 @@ function buildQuiz() {
     }
     qs.push({ prompt, ans, opts });
   }
-  quiz = { qs, idx: 0 };
+  quiz = { qs, idx: 0, revive };
 }
 function makeOpts(ans) {
   const opts = new Set([ans]);
@@ -823,8 +831,13 @@ function makeOpts(ans) {
 }
 function renderQuiz() {
   const q = quiz.qs[quiz.idx];
-  document.getElementById('quizLevel').textContent = 'Математика — уровень ' + level;
-  document.getElementById('quizProgress').textContent = 'Задание ' + (quiz.idx + 1) + ' из 5';
+  if (quiz.revive) {
+    document.getElementById('quizLevel').textContent = 'Спаси меня! 💖';
+    document.getElementById('quizProgress').textContent = 'Реши пример — вернётся 1 жизнь';
+  } else {
+    document.getElementById('quizLevel').textContent = 'Математика — уровень ' + level;
+    document.getElementById('quizProgress').textContent = 'Задание ' + (quiz.idx + 1) + ' из 5';
+  }
   document.getElementById('quizQuestion').textContent = q.prompt;
   const box = document.getElementById('quizOptions');
   box.innerHTML = '';
@@ -845,7 +858,8 @@ function answerQuiz(i) {
     answering = true;
     sfx.correct();
     btns[i].classList.add('right');
-    document.getElementById('quizFeedback').textContent = 'Верно! 👍';
+    document.getElementById('quizFeedback').textContent =
+      quiz.revive ? 'Верно! Ты спасена! 💖 +1 жизнь' : 'Верно! 👍';
     setTimeout(() => {
       quiz.idx++;
       answering = false;
@@ -855,13 +869,38 @@ function answerQuiz(i) {
   } else {
     sfx.wrong();
     btns[i].classList.add('wrong');
-    score = Math.max(0, score - 1);
-    document.getElementById('quizFeedback').textContent = 'Не совсем! −1 монетка. Попробуй ещё раз 🙂';
-    setTimeout(() => btns[i].classList.remove('wrong'), 450);
+    if (quiz.revive) {
+      answering = true;
+      score = Math.max(0, score - 20);
+      document.getElementById('quizFeedback').textContent = 'Не получилось... −20 монеток 😢';
+      setTimeout(() => {
+        answering = false;
+        hide('quiz');
+        show('lose');
+        state = 'lose';
+      }, 900);
+    } else {
+      score = Math.max(0, score - 1);
+      document.getElementById('quizFeedback').textContent = 'Не совсем! −1 монетка. Попробуй ещё раз 🙂';
+      setTimeout(() => btns[i].classList.remove('wrong'), 450);
+    }
   }
 }
 function quizDone() {
   hide('quiz');
+  if (quiz.revive) {
+    // оживление: +1 жизнь и продолжаем играть
+    hearts = 1;
+    invincible = 150;
+    if (reviveFell) {
+      player.x = Math.max(60, camera + 60);
+      player.y = 300;
+      player.vx = 0;
+      player.vy = 0;
+    }
+    state = 'play';
+    return;
+  }
   if (level >= 10) {
     showWin();
   } else {
